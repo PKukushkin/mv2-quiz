@@ -35,7 +35,10 @@
     .app {
       max-width: 680px;
       margin: 0 auto;
-      padding: 16px 14px 40px;
+      padding-top: calc(16px + env(safe-area-inset-top, 0px) + var(--tg-safe-area-inset-top, 0px) + var(--tg-content-safe-area-inset-top, 0px));
+      padding-right: calc(14px + env(safe-area-inset-right, 0px) + var(--tg-safe-area-inset-right, 0px));
+      padding-bottom: calc(40px + env(safe-area-inset-bottom, 0px) + var(--tg-safe-area-inset-bottom, 0px) + var(--tg-content-safe-area-inset-bottom, 0px));
+      padding-left: calc(14px + env(safe-area-inset-left, 0px) + var(--tg-safe-area-inset-left, 0px));
     }
 
     .header {
@@ -322,6 +325,27 @@
 
   <script>
     const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+
+    function applyTgSafeArea() {
+      if (!tg) return;
+      const root = document.documentElement;
+      const sa = tg.safeAreaInset || {};
+      const csa = tg.contentSafeAreaInset || {};
+      const topSa = Number(sa.top || 0);
+      const topCsa = Number(csa.top || 0);
+      const bottomSa = Number(sa.bottom || 0);
+      const bottomCsa = Number(csa.bottom || 0);
+      const leftSa = Number(sa.left || 0);
+      const rightSa = Number(sa.right || 0);
+
+      root.style.setProperty("--tg-safe-area-inset-top", topSa + "px");
+      root.style.setProperty("--tg-content-safe-area-inset-top", topCsa + "px");
+      root.style.setProperty("--tg-safe-area-inset-bottom", bottomSa + "px");
+      root.style.setProperty("--tg-content-safe-area-inset-bottom", bottomCsa + "px");
+      root.style.setProperty("--tg-safe-area-inset-left", leftSa + "px");
+      root.style.setProperty("--tg-safe-area-inset-right", rightSa + "px");
+    }
+
     if (tg) {
       tg.ready();
       tg.expand();
@@ -329,6 +353,12 @@
         try {
           tg.requestFullscreen();
         } catch (e) {}
+      }
+      applyTgSafeArea();
+      if (typeof tg.onEvent === "function") {
+        tg.onEvent("safeAreaChanged", applyTgSafeArea);
+        tg.onEvent("contentSafeAreaChanged", applyTgSafeArea);
+        tg.onEvent("fullscreenChanged", applyTgSafeArea);
       }
     }
 
