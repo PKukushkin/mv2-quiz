@@ -1,0 +1,1437 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>MV II – Test</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    :root {
+      --bg: var(--tg-theme-bg-color, #0f172a);
+      --secondary-bg: var(--tg-theme-secondary-bg-color, #1e293b);
+      --text: var(--tg-theme-text-color, #f1f5f9);
+      --hint: var(--tg-theme-hint-color, #94a3b8);
+      --btn: var(--tg-theme-button-color, #3b82f6);
+      --btn-text: var(--tg-theme-button-text-color, #ffffff);
+      --card: var(--tg-theme-secondary-bg-color, #1e293b);
+      --border: rgba(148, 163, 184, 0.2);
+      --ok: #22c55e;
+      --ok-bg: rgba(34, 197, 94, 0.16);
+      --bad: #ef4444;
+      --bad-bg: rgba(239, 68, 68, 0.16);
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      min-height: 100vh;
+    }
+
+    .app {
+      max-width: 680px;
+      margin: 0 auto;
+      padding: 16px 14px 40px;
+    }
+
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+
+    .title {
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .badge {
+      font-size: 12px;
+      color: var(--hint);
+      background: var(--secondary-bg);
+      border: 1px solid var(--border);
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-weight: 600;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px;
+      margin-bottom: 14px;
+    }
+
+    .progress-wrap {
+      width: 100%;
+      height: 6px;
+      background: rgba(148, 163, 184, 0.2);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 14px;
+    }
+
+    .progress-bar {
+      height: 100%;
+      background: var(--btn);
+      width: 0%;
+      transition: width 0.25s ease;
+    }
+
+    .meta-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      color: var(--hint);
+      margin-bottom: 10px;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .tag {
+      background: rgba(59, 130, 246, 0.14);
+      color: #60a5fa;
+      padding: 3px 8px;
+      border-radius: 8px;
+      font-weight: 600;
+    }
+
+    .tag-multi {
+      background: rgba(245, 158, 11, 0.16);
+      color: #fbbf24;
+    }
+
+    .q-text {
+      font-size: 16px;
+      line-height: 1.45;
+      font-weight: 600;
+      margin: 0 0 14px;
+    }
+
+    .options {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .opt {
+      width: 100%;
+      text-align: left;
+      background: rgba(15, 23, 42, 0.35);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      font-size: 14px;
+      line-height: 1.38;
+      cursor: pointer;
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      transition: border-color 0.15s, background 0.15s, transform 0.08s;
+    }
+
+    .opt:active { transform: scale(0.99); }
+    .opt.selected { border-color: var(--btn); background: rgba(59, 130, 246, 0.18); }
+    .opt.correct { border-color: var(--ok); background: var(--ok-bg); }
+    .opt.wrong { border-color: var(--bad); background: var(--bad-bg); }
+    .opt:disabled { cursor: default; }
+
+    .opt-key {
+      flex-shrink: 0;
+      width: 22px;
+      height: 22px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--hint);
+      margin-top: 1px;
+    }
+
+    .opt.selected .opt-key { background: var(--btn); color: var(--btn-text); border-color: var(--btn); }
+    .opt.correct .opt-key { background: var(--ok); color: #fff; border-color: var(--ok); }
+    .opt.wrong .opt-key { background: var(--bad); color: #fff; border-color: var(--bad); }
+
+    .feedback {
+      margin-top: 12px;
+      padding: 11px 12px;
+      border-radius: 12px;
+      font-size: 13px;
+      line-height: 1.4;
+      display: none;
+    }
+
+    .feedback.show { display: block; }
+    .feedback.ok { background: var(--ok-bg); border: 1px solid rgba(34,197,94,0.4); }
+    .feedback.bad { background: var(--bad-bg); border: 1px solid rgba(239,68,68,0.4); }
+
+    .actions {
+      display: flex;
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .btn {
+      flex: 1;
+      border: none;
+      border-radius: 12px;
+      padding: 13px 16px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      background: var(--btn);
+      color: var(--btn-text);
+      transition: opacity 0.15s;
+    }
+
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .btn-sec {
+      background: var(--secondary-bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    .grid-btns {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin: 14px 0;
+    }
+
+    .count-btn {
+      padding: 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: rgba(15, 23, 42, 0.35);
+      color: var(--text);
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .count-btn.active {
+      border-color: var(--btn);
+      background: rgba(59, 130, 246, 0.2);
+      color: #fff;
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin: 14px 0;
+    }
+
+    .stat {
+      background: rgba(15, 23, 42, 0.35);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 8px;
+      text-align: center;
+    }
+
+    .stat-num { font-size: 22px; font-weight: 800; }
+    .stat-lbl { font-size: 11px; color: var(--hint); margin-top: 2px; }
+
+    .hidden { display: none !important; }
+    .hint-text { font-size: 13px; color: var(--hint); line-height: 1.4; margin: 0; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="header">
+      <div class="title">Medzinárodné vzťahy (MV II)</div>
+      <div class="badge" id="bankBadge">0 otázok</div>
+    </div>
+
+    <!-- START SCREEN -->
+    <div id="startScreen" class="card">
+      <h2 style="margin:0 0 8px;font-size:19px;">Náhodný test (SK)</h2>
+      <p class="hint-text">Pri každom spustení sa vyberú náhodné otázky z celej databázy a premieša sa poradie odpovedí.</p>
+
+      <div class="grid-btns" id="countSelector">
+        <button class="count-btn active" data-count="10">10 otázok</button>
+        <button class="count-btn" data-count="20">20 otázok</button>
+        <button class="count-btn" data-count="30">30 otázok</button>
+        <button class="count-btn" data-count="all">Všetky otázky</button>
+      </div>
+
+      <button class="btn" id="startBtn" style="width:100%;">Spustiť nový test</button>
+    </div>
+
+    <!-- QUIZ SCREEN -->
+    <div id="quizScreen" class="hidden">
+      <div class="progress-wrap"><div class="progress-bar" id="progressBar"></div></div>
+      <div class="card">
+        <div class="meta-row">
+          <span id="qCounter">Otázka 1 / 10</span>
+          <span id="qScore">Správne: 0</span>
+        </div>
+        <div class="meta-row">
+          <span class="tag" id="qCat">Téma</span>
+          <span class="tag tag-multi hidden" id="multiTag">Viac správnych odpovedí</span>
+        </div>
+        <p class="q-text" id="qText"></p>
+        <div class="options" id="optionsBox"></div>
+        <div class="feedback" id="feedbackBox"></div>
+        <div class="actions">
+          <button class="btn" id="checkBtn" disabled>Skontrolovať</button>
+          <button class="btn hidden" id="nextBtn">Ďalšia otázka</button>
+        </div>
+      </div>
+      <button class="btn btn-sec" id="restartInlineBtn" style="width:100%;">Ukončiť a vybrať nový test</button>
+    </div>
+
+    <!-- RESULT SCREEN -->
+    <div id="resultScreen" class="card hidden">
+      <h2 style="margin:0 0 6px;font-size:20px;">Výsledok testu</h2>
+      <p class="hint-text" id="resultMsg"></p>
+      <div class="stats">
+        <div class="stat">
+          <div class="stat-num" id="resTotal">0</div>
+          <div class="stat-lbl">Otázok</div>
+        </div>
+        <div class="stat">
+          <div class="stat-num" style="color:var(--ok);" id="resCorrect">0</div>
+          <div class="stat-lbl">Správne</div>
+        </div>
+        <div class="stat">
+          <div class="stat-num" id="resPct">0%</div>
+          <div class="stat-lbl">Úspešnosť</div>
+        </div>
+      </div>
+      <div class="actions" style="flex-direction:column;">
+        <button class="btn" id="newRandomBtn">Nový test (iné náhodné otázky)</button>
+        <button class="btn btn-sec" id="backMenuBtn">Späť na výber počtu otázok</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+    if (tg) {
+      tg.ready();
+      tg.expand();
+      if (typeof tg.requestFullscreen === "function") {
+        try {
+          tg.requestFullscreen();
+        } catch (e) {}
+      }
+    }
+
+    const QUESTIONS = [
+      // === SYSTÉMY, ŠTÁT, SUVERENITA ===
+      {
+        cat: "Systémy a suverenita",
+        q: "Ako sa nazýva stav dynamickej rovnováhy spoločenských systémov (princíp akcia – reakcia)?",
+        options: ["Homeostáza", "Entropia", "Anarchia", "Sekuritizácia"],
+        correct: [0]
+      },
+      {
+        cat: "Systémy a suverenita",
+        q: "Ktoré dve vlastnosti charakterizujú výstavbu, tvar a fungovanie systému?",
+        options: ["Hierarchickosť a mnohoúrovňovosť", "Anarchickosť a statickosť", "Jednotnosť a nemennosť", "Centralizácia a izolácia"],
+        correct: [0]
+      },
+      {
+        cat: "Systémy a suverenita",
+        q: "Zmluvy známe ako Vestfálsky mier boli podpísané v roku:",
+        options: ["1648", "1815", "1919", "1945"],
+        correct: [0]
+      },
+      {
+        cat: "Systémy a suverenita",
+        q: "Doplňte vetu, aby bola pravdivá (viac správnych možností): Vestfálsky mier...",
+        multi: true,
+        options: [
+          "ukončil tridsaťročnú vojnu.",
+          "formálne uznal štátnu suverenitu ako princíp medzinárodného práva.",
+          "ukončil napoleonské vojny.",
+          "bol podpísaný v Paríži."
+        ],
+        correct: [0, 1]
+      },
+      {
+        cat: "Systémy a suverenita",
+        q: "K základným definičným znakom štátu NEPATRÍ:",
+        options: ["národ", "územná organizácia obyvateľstva", "štátna suverenita", "zvrchovaná moc"],
+        correct: [0]
+      },
+      {
+        cat: "Systémy a suverenita",
+        q: "Iba štát má kapacity na využívanie rozhodujúcej hrozby alebo nástrojov na presadenie politických cieľov vo svetovom politickom systéme.",
+        options: ["Pravda", "Nepravda"],
+        correct: [0]
+      },
+      {
+        cat: "Systémy a suverenita",
+        q: "Štát vo svetovom politickom systéme koná v prvom rade ako inštitúcia, ktorá sa musí spoliehať len na vlastnú silu.",
+        options: ["Pravda", "Nepravda"],
+        correct: [0]
+      },
+      {
+        cat: "Systémy a suverenita",
+        q: "Jedným z aspektov štátnej suverenity je, že štát je zvrchovaným správcom svojho územia a obyvateľstva na tomto území.",
+        options: ["Pravda", "Nepravda"],
+        correct: [0]
+      },
+      {
+        cat: "Systémy a suverenita",
+        q: "Vonkajšia suverenita štátu znamená, že štáty sú si rovné:",
+        options: ["z právneho hľadiska, NIE z pohľadu moci", "z pohľadu moci, NIE z pohľadu práva", "absolútne po všetkých stránkach", "len v rámci OSN"],
+        correct: [0]
+      },
+      {
+        cat: "Systémy a suverenita",
+        q: "V medzinárodných vzťahoch nie sú všetky štáty navzájom právne rovné.",
+        options: ["Nepravda", "Pravda"],
+        correct: [0]
+      },
+      {
+        cat: "Systémy a suverenita",
+        q: "Ktoré faktory erodujú (degradujú) suverenitu štátu? (viac možností)",
+        multi: true,
+        options: [
+          "Sebaurčenie národov a práva menšín",
+          "Ľudské práva garantované medzinárodnými zmluvami",
+          "Ekonomická integrácia a vedecko-technické revolúcie",
+          "Vytvorenie úplnej izolácie štátu od internetu"
+        ],
+        correct: [0, 1, 2]
+      },
+      {
+        cat: "Systémy a suverenita",
+        q: "Medzinárodné organizácie žiadnym spôsobom neoslabujú dominantné postavenie a úlohu štátu vo svetovom politickom systéme.",
+        options: ["Nepravda", "Pravda"],
+        correct: [0]
+      },
+      {
+        cat: "Systémy a suverenita",
+        q: "V súčasnosti to už nie je iba štát, kto môže požadovať a presadzovať dodržiavanie zákonov občanmi a inštitúciami na svojom území.",
+        options: ["Nepravda", "Pravda"],
+        correct: [0]
+      },
+      {
+        cat: "Systémy a suverenita",
+        q: "Vo vnútroštátnom politickom systéme, na rozdiel od svetového politického systému, je štátna moc zdrojom rovnováhy.",
+        options: ["Pravda", "Nepravda"],
+        correct: [0]
+      },
+      {
+        cat: "Systémy a suverenita",
+        q: "V svetovom politickom systéme je štátna moc zdrojom nerovnováhy.",
+        options: ["Pravda", "Nepravda"],
+        correct: [0]
+      },
+      {
+        cat: "Systémy a suverenita",
+        q: "Svetový politický systém nemá jeden centrálny mocenský orgán, ktorý by bol nadradený jednotlivým komponentom.",
+        options: ["Pravda", "Nepravda"],
+        correct: [0]
+      },
+      {
+        cat: "Systémy a suverenita",
+        q: "Časť štátneho územia úplne obklopená územím iného štátu/iných štátov sa nazýva exkláva.",
+        options: ["Nepravda (je to enkláva)", "Pravda"],
+        correct: [0]
+      },
+      {
+        cat: "Systémy a suverenita",
+        q: "Výraz kondomínium označuje výkon kontroly nad územím (alebo systémom) dvoma alebo viacerými štátmi.",
+        options: ["Pravda", "Nepravda"],
+        correct: [0]
+      },
+      {
+        cat: "Systémy a suverenita",
+        q: "Hranice stanovené podľa rovnobežiek alebo poludníkov nazývame:",
+        options: ["astronomické", "geometrické", "orografické", "etnické"],
+        correct: [0]
+      },
+      {
+        cat: "Systémy a suverenita",
+        q: "Štát, ktorý má menej ako 15 mil. obyvateľov, je v medzinárodných vzťahoch spravidla považovaný za:",
+        options: ["malý štát", "stredný štát", "regionálnu mocnosť", "veľmoc"],
+        correct: [0]
+      },
+      {
+        cat: "Systémy a suverenita",
+        q: "Doplňte vetu: Obyvateľstvo štátu tvoria občania (štátni príslušníci) a ...",
+        options: ["cudzinci", "diplomati", "emigranti", "pozorovatelia"],
+        correct: [0]
+      },
+      {
+        cat: "Systémy a suverenita",
+        q: "Ako sa nazýva situácia, keď štát zbrojí kvôli obrane, no druhá strana to považuje za prípravu na útok a tiež zbrojí?",
+        options: ["Bezpečnostná dilema", "Kognitívna disonancia", "Raison d'État", "Homeostáza"],
+        correct: [0]
+      },
+
+      // === SUBSYSTÉMY MV A TEÓRIE ===
+      {
+        cat: "Teórie a subsystémy MV",
+        q: "Regulovanie vzájomných vzťahov medzi účastníkmi medzinárodného spoločenstva na základe princípov a noriem, na ktorých sa dohodli, je úlohou:",
+        options: ["Medzinárodného práva", "Ekonomickej diplomacie", "Špionáže", "Geopolitiky"],
+        correct: [0]
+      },
+      {
+        cat: "Teórie a subsystémy MV",
+        q: "Ktoré sú 3 základné typy pohybov v medzinárodných ekonomických vzťahoch?",
+        options: [
+          "Pohyb tovaru, kapitálu a pracovných síl",
+          "Pohyb armád, zbraní a diplomatov",
+          "Pohyb informácií, kultúry a práva",
+          "Pohyb hraníc, obyvateľstva a daní"
+        ],
+        correct: [0]
+      },
+      {
+        cat: "Teórie a subsystémy MV",
+        q: "Ktorá z teórií medzinárodných vzťahov považuje za jediného aktéra medzinárodných vzťahov ŠTÁT?",
+        options: ["realizmus", "liberalizmus", "konštruktivizmus", "globalizmus"],
+        correct: [0]
+      },
+      {
+        cat: "Teórie a subsystémy MV",
+        q: "Ktorá z teórií medzinárodných vzťahov NEPOVAŽUJE za jediného aktéra ŠTÁT? (viac možností)",
+        multi: true,
+        options: ["konštruktivizmus", "liberalizmus", "realizmus"],
+        correct: [0, 1]
+      },
+      {
+        cat: "Teórie a subsystémy MV",
+        q: "Ktorá z teórií MV je „najmladšia“?",
+        options: ["konštruktivizmus", "realizmus", "liberalizmus"],
+        correct: [0]
+      },
+      {
+        cat: "Teórie a subsystémy MV",
+        q: "Neorealizmus je označovaný aj ako „štrukturálny realizmus“.",
+        options: ["Pravda", "Nepravda"],
+        correct: [0]
+      },
+      {
+        cat: "Teórie a subsystémy MV",
+        q: "V realistických teóriách medzinárodných vzťahov nie je rozhodujúcou zložkou moci jej materiálna základňa.",
+        options: ["Nepravda", "Pravda"],
+        correct: [0]
+      },
+      {
+        cat: "Teórie a subsystémy MV",
+        q: "Predstavitelia realistických teórií medzinárodných vzťahov čerpali myšlienky od Machiavelliho.",
+        options: ["Pravda", "Nepravda"],
+        correct: [0]
+      },
+      {
+        cat: "Teórie a subsystémy MV",
+        q: "Predstavitelia liberálnych teórií medzinárodných vzťahov čerpali myšlienky od Machiavelliho, Locka a Kanta.",
+        options: ["Nepravda (Machiavelli patrí k realizmu)", "Pravda"],
+        correct: [0]
+      },
+      {
+        cat: "Teórie a subsystémy MV",
+        q: "Henry Kissinger bol zástancom myšlienok príznačných pre politický realizmus.",
+        options: ["Pravda", "Nepravda"],
+        correct: [0]
+      },
+      {
+        cat: "Teórie a subsystémy MV",
+        q: "Kto je autorom diela „Politika medzi národmi“?",
+        options: ["Hans Morgenthau", "Henry Kissinger", "Joseph Nye", "Niccolò Machiavelli"],
+        correct: [0]
+      },
+      {
+        cat: "Teórie a subsystémy MV",
+        q: "S myšlienkou, že najdôležitejšie aspekty medzinárodných vzťahov sú sociálne a vzťahové, nie výlučne materiálne, prišli predstavitelia:",
+        options: ["konštruktivizmu", "realizmu", "neorealizmu", "geopolitiky"],
+        correct: [0]
+      },
+      {
+        cat: "Teórie a subsystémy MV",
+        q: "Ktoré kategórie sú príznačné pre liberalizmus? (viac možností)",
+        multi: true,
+        options: ["spolupráca", "inštitúcie", "mier", "moc a konflikt ako jediný základ"],
+        correct: [0, 1, 2]
+      },
+      {
+        cat: "Teórie a subsystémy MV",
+        q: "Škola ktorých vedcov vypracovala koncept sekuritizácie?",
+        options: ["Kodanská škola", "Frankfurtská škola", "Chicagská škola", "Oxfordská škola"],
+        correct: [0]
+      },
+      {
+        cat: "Teórie a subsystémy MV",
+        q: "Ako označujeme aktívnych účastníkov svetovej politiky?",
+        options: ["aktéri", "suveréni", "diplomati", "delegáti"],
+        correct: [0]
+      },
+      {
+        cat: "Teórie a subsystémy MV",
+        q: "Slovné spojenie „medzinárodné vzťahy“ vzniklo:",
+        options: ["na prelome 18. a 19. storočia", "v 16. storočí po Vestfálskom mieri", "po 1. svetovej vojne", "po 2. svetovej vojne"],
+        correct: [0]
+      },
+
+      // === NÁRODNÝ ZÁUJEM, MOC, DOKTRÍNA, ZAHRANIČNÁ POLITIKA ===
+      {
+        cat: "Národný záujem a moc",
+        q: "Národné záujmy zahraničnej politiky štátu sú hierarchicky rozdelené na dve úrovne:",
+        options: ["primárne (životné) a sekundárne (ostatné)", "vnútorné a vonkajšie", "dlhodobé a krátkodobé", "vojenské a mierové"],
+        correct: [0]
+      },
+      {
+        cat: "Národný záujem a moc",
+        q: "Medzi primárne (životné) záujmy štátu patrí:",
+        options: [
+          "politická a ekonomická nezávislosť, bezpečnosť a integrita",
+          "účasť na kultúrnych a vedeckých projektoch",
+          "podpora cestovného ruchu",
+          "športová diplomacia"
+        ],
+        correct: [0]
+      },
+      {
+        cat: "Národný záujem a moc",
+        q: "Z pohľadu medzinárodného prostredia delíme národné záujmy na:",
+        options: ["identické, komplementárne, konfliktné", "primárne, sekundárne, terciárne", "rôznorodé, prechodné, dielčie", "špecifické, všeobecné, absolútne"],
+        correct: [0]
+      },
+      {
+        cat: "Národný záujem a moc",
+        q: "Princíp „raison d'État“ odmieta, že by záujmy štátu mali podliehať dynastickým záujmom.",
+        options: ["Pravda", "Nepravda"],
+        correct: [0]
+      },
+      {
+        cat: "Národný záujem a moc",
+        q: "Kto ako prvý použil pojem „raison d'État“ v praxi (napr. spojenie katolíckeho Francúzska s protestantmi)?",
+        options: ["kardinál Richelieu", "Charles de Gaulle", "Napoleon Bonaparte", "Hans Morgenthau"],
+        correct: [0]
+      },
+      {
+        cat: "Národný záujem a moc",
+        q: "Doktrína by v žiadnom prípade nemala byť základňou na stanovenie jednotlivých dielčích koncepcií realizácie moci.",
+        options: ["Nepravda", "Pravda"],
+        correct: [0]
+      },
+      {
+        cat: "Národný záujem a moc",
+        q: "Doktrína a stratégia vznikajú prepojením troch činností:",
+        options: [
+          "analýza situácie, výber všeobecných cieľov, rozhodnutie",
+          "zbrojenie, diplomacia, propaganda",
+          "ekonomika, ideológia, história",
+          "vyjednávanie, podpis zmluvy, ratifikácia"
+        ],
+        correct: [0]
+      },
+      {
+        cat: "Národný záujem a moc",
+        q: "Ktoré sú štyri základné smerovania zahraničnej politiky štátu?",
+        options: [
+          "sebazachovania, sebarozšírenia, sebaodriekania, prestíže",
+          "izolácie, agresie, neutrality, kooperácie",
+          "bilaterálna, multilaterálna, verejná, kultúrna",
+          "reaktívna, preventívna, ofenzívna, defenzívna"
+        ],
+        correct: [0]
+      },
+      {
+        cat: "Národný záujem a moc",
+        q: "Zo zoznamu vyberte duchovné faktory absolútnej moci štátu (viac možností):",
+        multi: true,
+        options: [
+          "kvalita vlády",
+          "odhodlanie verejnosti podporovať národné záujmy",
+          "kapacita priemyslu",
+          "počet obyvateľov"
+        ],
+        correct: [0, 1]
+      },
+      {
+        cat: "Národný záujem a moc",
+        q: "Zo zoznamu vyberte materiálne faktory moci štátu (viac možností):",
+        multi: true,
+        options: [
+          "kapacita priemyslu",
+          "počet obyvateľov",
+          "prírodné zdroje a geografická poloha",
+          "kvalita diplomacie"
+        ],
+        correct: [0, 1, 2]
+      },
+      {
+        cat: "Národný záujem a moc",
+        q: "Štát si formuje svoju zahraničnú politiku na základe 4 elementov:",
+        options: [
+          "histórie, geografie, ekonomiky, ideológie",
+          "armády, polície, súdov, vlády",
+          "OSN, NATO, EÚ, OBSE",
+          "diplomacie, propagandy, špionáže, sankcií"
+        ],
+        correct: [0]
+      },
+      {
+        cat: "Národný záujem a moc",
+        q: "Pri analyzovaní zahraničnej politiky vybraného štátu nie je potrebné poznať históriu skúmaného národa a štátu.",
+        options: ["Nepravda", "Pravda"],
+        correct: [0]
+      },
+      {
+        cat: "Národný záujem a moc",
+        q: "Kvalita populácie nemá vplyv na ekonomický potenciál štátu.",
+        options: ["Nepravda", "Pravda"],
+        correct: [0]
+      },
+      {
+        cat: "Národný záujem a moc",
+        q: "Podstatou stratégie, ktorá predpokladá „použitie strategického úderu proti mocenskému centru protivníka v akomkoľvek prípade a na akýkoľvek konflikt“, je:",
+        options: ["Stratégia masovej odvety", "Stratégia pružnej reakcie", "Preventívna diplomacia", "Soft power"],
+        correct: [0]
+      },
+      {
+        cat: "Národný záujem a moc",
+        q: "Stratégia pružnej reakcie (spájaná s J. F. Kennedym) je postavená na:",
+        options: [
+          "primeranej odpovedi na hrozbu a spolupráci diplomacie a obrany",
+          "okamžitom jadrovom údere pri akomkoľvek konflikte",
+          "úplnom odzbrojení",
+          "izolačnej politike"
+        ],
+        correct: [0]
+      },
+      {
+        cat: "Národný záujem a moc",
+        q: "„Keď je ohrozený socializmus, stáva sa to spoločným problémom všetkých socialistických krajín.“ Ako nazývame túto doktrínu?",
+        options: ["Brežnevova doktrína", "Trumanova doktrína", "Eisenhowerova doktrína", "Monroeova doktrína"],
+        correct: [0]
+      },
+      {
+        cat: "Národný záujem a moc",
+        q: "Trumanova doktrína americkej zahraničnej politiky spočívala v:",
+        options: ["zadržiavaní komunizmu", "podpore dekolonizácie v Ázii", "politike prázdnej stoličky", "rozšírení EÚ"],
+        correct: [0]
+      },
+      {
+        cat: "Národný záujem a moc",
+        q: "Kto ako prvý použil pojem „preventívna diplomacia“ v roku 1960?",
+        options: ["Dag Hammarskjöld (generálny tajomník OSN)", "António Guterres", "J. F. Kennedy", "Charles de Gaulle"],
+        correct: [0]
+      },
+      {
+        cat: "Národný záujem a moc",
+        q: "Ako v medzinárodných vzťahoch označujeme metódu, keď sa dva štáty dohodnú, že si rozdelia tretí štát?",
+        options: ["Metóda vzájomnej kompenzácie", "Metóda rozdeľuj a panuj", "Metóda intervencie", "Metóda aliancie"],
+        correct: [0]
+      },
+
+      // === MÄKKÁ SILA, DIPLOMACIA, ORGÁNY ===
+      {
+        cat: "Diplomacia a mäkká sila",
+        q: "Kto je autorom konceptu mäkkej moci (soft power)?",
+        options: ["Joseph Nye", "Hans Morgenthau", "Henry Kissinger", "Fernand Braudel"],
+        correct: [0]
+      },
+      {
+        cat: "Diplomacia a mäkká sila",
+        q: "Prestíž štátu je komponentom:",
+        options: ["soft power (mäkkej moci)", "hard power (tvrdej moci)", "špionáže", "blokády"],
+        correct: [0]
+      },
+      {
+        cat: "Diplomacia a mäkká sila",
+        q: "Ktoré tri základné kategórie tvoria mäkkú moc Francúzska podľa prednášok?",
+        options: ["kultúra, história, politická moc", "armáda, ropa, priemysel", "turizmus, šport, moda", "OSN, NATO, EÚ"],
+        correct: [0]
+      },
+      {
+        cat: "Diplomacia a mäkká sila",
+        q: "Príkladom francúzskej „zásadovosti“ v diplomacii (generál de Gaulle v EHS) bola:",
+        options: ["politika prázdnej stoličky", "stratégia masovej odvety", "studená vojna", "preventívna diplomacia"],
+        correct: [0]
+      },
+      {
+        cat: "Diplomacia a mäkká sila",
+        q: "Ktoré z uvedených sú STÁLE zahraničné diplomatické orgány? (viac možností)",
+        multi: true,
+        options: ["Diplomatické misie (veľvyslanectvá)", "Stále misie pri MO", "Konzulárne úrady", "Delegácie na konferenciách"],
+        correct: [0, 1, 2]
+      },
+      {
+        cat: "Diplomacia a mäkká sila",
+        q: "Medzi stále zahraničné diplomatické orgány zaraďujeme aj delegácie na zasadnutí orgánov medzinárodnej organizácie.",
+        options: ["Nepravda (delegácie sú dočasné)", "Pravda"],
+        correct: [0]
+      },
+      {
+        cat: "Diplomacia a mäkká sila",
+        q: "Ministerstvo zahraničných vecí nemá v rámci vnútornej politiky štátu žiadne funkcie, plní iba úlohy v rámci zahraničnej politiky.",
+        options: ["Nepravda (vysvetľuje ZP domácej verejnosti)", "Pravda"],
+        correct: [0]
+      },
+      {
+        cat: "Diplomacia a mäkká sila",
+        q: "Zahraničná služba je súbor všetkých diplomatov a konzulárnych úradníkov štátu pôsobiacich na MZV a v zahraničí.",
+        options: ["Pravda", "Nepravda"],
+        correct: [0]
+      },
+      {
+        cat: "Diplomacia a mäkká sila",
+        q: "Aký je rozdiel medzi konzulárnym úradom a diplomatickou misiou z hľadiska sídla?",
+        options: [
+          "DM sídli obvykle v hlavnom meste, KU môže byť v ktoromkoľvek meste (aj viacero)",
+          "Oba musia sídliť len v hlavnom meste",
+          "KU sídli len pri OSN",
+          "Nie je medzi nimi žiadny rozdiel"
+        ],
+        correct: [0]
+      },
+      {
+        cat: "Diplomacia a mäkká sila",
+        q: "Z pohľadu medzinárodného práva fungovanie diplomatických misií upravuje:",
+        options: ["Viedenský dohovor o diplomatických stykoch (1961)", "Charta OSN (1945)", "Parížska dohoda (2015)", "Vestfálsky mier (1648)"],
+        correct: [0]
+      },
+      {
+        cat: "Diplomacia a mäkká sila",
+        q: "Podľa povahy cieľových subjektov delíme diplomaciu na:",
+        options: ["medzivládnu a verejnú", "bilaterálnu a multilaterálnu", "ekonomickú a vojenskú", "samitovú a parlamentnú"],
+        correct: [0]
+      },
+      {
+        cat: "Diplomacia a mäkká sila",
+        q: "Komunikácia má v diplomacii 4 základné funkcie:",
+        options: [
+          "informačnú, poznávaciu, inštruktážnu a presvedčovaciu",
+          "vojenskú, ekonomickú, právnu a kultúrnu",
+          "ofenzívnu, defenzívnu, neutrálnu a tajnú",
+          "verbálnu, písomnú, telefonickú a digitálnu"
+        ],
+        correct: [0]
+      },
+      {
+        cat: "Diplomacia a mäkká sila",
+        q: "Aký počet stálych misií pri medzinárodných organizáciách má Slovenská republika aktuálne akreditovaných?",
+        options: ["8", "5", "12", "3"],
+        correct: [0]
+      },
+      {
+        cat: "Diplomacia a mäkká sila",
+        q: "Ako sa líši verejná diplomacia od propagandy?",
+        options: [
+          "Verejná diplomacia je dialóg s pluralitnými názormi; propaganda je manipulácia a monológ",
+          "Propaganda je vždy pravdivá, verejná diplomacia klame",
+          "Sú to úplné synonymá",
+          "Verejná diplomacia používa len vojenskú silu"
+        ],
+        correct: [0]
+      },
+      {
+        cat: "Diplomacia a mäkká sila",
+        q: "Podľa stupňa pravdivosti šírených informácií rozlišujeme propagandu:",
+        options: ["bielu, šedú a čiernu", "ľavú, strednú a pravú", "vnútornú, vonkajšiu a globálnu", "mäkkú a tvrdú"],
+        correct: [0]
+      },
+      {
+        cat: "Diplomacia a mäkká sila",
+        q: "Ktoré tri hlavné aktivity vykonávajú špionážne (spravodajské) služby?",
+        options: [
+          "Zber a vyhodnocovanie informácií, tajné operácie, kontrašpionáž",
+          "Diplomacia, obchod, kultúra",
+          "Vydávanie víz, notárske služby, pasy",
+          "Tvorba zákonov, súdnictvo, voľby"
+        ],
+        correct: [0]
+      },
+      {
+        cat: "Diplomacia a mäkká sila",
+        q: "Čo je najzložitejšou činnosťou spravodajských služieb?",
+        options: ["Vyhodnocovanie získaných dát", "Zber informácií z novín", "Preprava dokumentov", "Kontrola pasov"],
+        correct: [0]
+      },
+
+      // === ŠTÁTNIK, KRÍZA, SANKCIE ===
+      {
+        cat: "Štátnik, kríza a sankcie",
+        q: "Tendencia ľudí nevnímať to, čo je v rozpore s ich dopredu zaujatými predstavami, sa nazýva:",
+        options: ["kognitívna disonancia", "etnocentrizmus", "iredentizmus", "diplomatický protokol"],
+        correct: [0]
+      },
+      {
+        cat: "Štátnik, kríza a sankcie",
+        q: "Štátnici majú tendenciu vidieť správanie iných štátnikov ako agresívnejšie než v skutočnosti je.",
+        options: ["Pravda", "Nepravda"],
+        correct: [0]
+      },
+      {
+        cat: "Štátnik, kríza a sankcie",
+        q: "Štátnik vníma konkurenciu (iný štát) nie cez jeho objektívny mocenský potenciál, ale cez svoju predstavu o tomto potenciáli.",
+        options: ["Pravda", "Nepravda"],
+        correct: [0]
+      },
+      {
+        cat: "Štátnik, kríza a sankcie",
+        q: "Osobnostný typ politika presadzujúci tvrdú líniu sa označuje ako:",
+        options: ["Jastrab", "Holubica", "Orol", "Lev"],
+        correct: [0]
+      },
+      {
+        cat: "Štátnik, kríza a sankcie",
+        q: "Ktorý z nasledujúcich faktorov NIE JE podmienkou úspešnosti ekonomických sankcií?",
+        options: [
+          "Totalitná vláda v cieľovom štáte",
+          "Asymetria v ekonomickej zraniteľnosti",
+          "Univerzálnosť sankcií",
+          "Neschopnosť cieľového štátu nahradiť komoditu z domácich zdrojov"
+        ],
+        correct: [0]
+      },
+      {
+        cat: "Štátnik, kríza a sankcie",
+        q: "Kooperatívny spôsob politického správania štátu využíva na realizáciu zahraničnej politiky:",
+        options: ["diplomaciu a hospodársky nátlak", "propagandu a špionáž", "len vojnu", "len terorizmus"],
+        correct: [0]
+      },
+
+      // === ŠTRUKTÚRA SPS, HISTÓRIA, KONFLIKTY ===
+      {
+        cat: "História a SPS",
+        q: "Aké sú základné modely usporiadania svetového politického systému (SPS)?",
+        options: ["hegemónia, bipolarita, multipolarita", "monarchia, republika, diktatúra", "kapitalizmus, socializmus, feudalizmus", "OSN, NATO, EÚ"],
+        correct: [0]
+      },
+      {
+        cat: "História a SPS",
+        q: "Studená vojna je príkladom na:",
+        options: ["bipolárne usporiadanie SPS", "unipolárne usporiadanie SPS", "multipolárne usporiadanie SPS", "hegemóniu"],
+        correct: [0]
+      },
+      {
+        cat: "História a SPS",
+        q: "Štruktúra svetového politického systému je: (viac možností)",
+        multi: true,
+        options: [
+          "hierarchická",
+          "model usporiadania štátov podľa osi moci (mocenských potenciálov)",
+          "rovnocenná pre všetky štáty podľa počtu obyvateľov"
+        ],
+        correct: [0, 1]
+      },
+      {
+        cat: "História a SPS",
+        q: "Na vrchole mocenskej pyramídy sa nachádza:",
+        options: ["hegemón", "balancér", "malý štát", "pozorovateľ"],
+        correct: [0]
+      },
+      {
+        cat: "História a SPS",
+        q: "Viedenský kongres sa konal v rokoch:",
+        options: ["1814 – 1815", "1848 – 1849", "1648 – 1649", "1918 – 1919"],
+        correct: [0]
+      },
+      {
+        cat: "História a SPS",
+        q: "Doplňte vetu (viac správnych možností): Viedenský kongres...",
+        multi: true,
+        options: [
+          "položil základy modernej diplomacie.",
+          "ukončil epochu vojen s napoleonským Francúzskom.",
+          "zásadne nezmenil hranice v Európe."
+        ],
+        correct: [0, 1]
+      },
+      {
+        cat: "História a SPS",
+        q: "Ktorý štát pôsobil počas európskeho koncertu (koncertu veľmocí) ako tzv. balancér?",
+        options: ["Veľká Británia", "Rakúsko", "USA", "Francúzsko"],
+        correct: [0]
+      },
+      {
+        cat: "História a SPS",
+        q: "V ktorom roku vznikla Spoločnosť národov?",
+        options: ["1920", "1945", "1918", "1939"],
+        correct: [0]
+      },
+      {
+        cat: "História a SPS",
+        q: "Ktorý rok sa označuje ako „Rok Afriky“ (nezávislosť získalo 17 afrických štátov)?",
+        options: ["1960", "1955", "1968", "1975"],
+        correct: [0]
+      },
+      {
+        cat: "História a SPS",
+        q: "Vojna vo Vietname skončila v tom istom roku, v ktorom bol prijatý Záverečný akt Konferencie o bezpečnosti a spolupráci v Európe (1975).",
+        options: ["Pravda", "Nepravda"],
+        correct: [0]
+      },
+      {
+        cat: "História a SPS",
+        q: "Ktoré udalosti sa spájajú s rokom 1989? (viac možností)",
+        multi: true,
+        options: [
+          "Protesty na Námestí nebeského pokoja (Tchien-an-men) v Pekingu",
+          "Pád Berlínskeho múru",
+          "Rozpad ZSSR",
+          "Začiatok vojny v bývalej Juhoslávii"
+        ],
+        correct: [0, 1]
+      },
+      {
+        cat: "História a SPS",
+        q: "Koľké výročie Kubánskej (Karibskej) krízy sme si pripomenuli v roku 2022?",
+        options: ["60", "65", "55", "50"],
+        correct: [0]
+      },
+      {
+        cat: "História a SPS",
+        q: "Zoraďte chronologicky fázy konfliktu:",
+        options: [
+          "manifestácia → eskalácia → deeskalácia → vyriešenie",
+          "eskalácia → manifestácia → vyriešenie → deeskalácia",
+          "deeskalácia → manifestácia → eskalácia → vyriešenie",
+          "vyriešenie → manifestácia → eskalácia → deeskalácia"
+        ],
+        correct: [0]
+      },
+      {
+        cat: "História a SPS",
+        q: "Pojem intervencia je obsahovo širší ako pojem invázia.",
+        options: ["Pravda", "Nepravda"],
+        correct: [0]
+      },
+      {
+        cat: "História a SPS",
+        q: "Imperializmus je obsahovo širší pojem ako kolonializmus.",
+        options: ["Pravda", "Nepravda"],
+        correct: [0]
+      },
+      {
+        cat: "História a SPS",
+        q: "Násilné pripojenie územia iného štátu po predchádzajúcom použití vojenskej sily označujeme ako:",
+        options: ["anexia", "exil", "exkláva", "embargo"],
+        correct: [0]
+      },
+      {
+        cat: "História a SPS",
+        q: "Dobrovoľné alebo vynútené premiestnenie osoby alebo skupiny osôb z jedného miesta na iné sa označuje ako:",
+        options: ["exil", "exteritorialita", "extradícia", "expatriácia"],
+        correct: [0]
+      },
+      {
+        cat: "História a SPS",
+        q: "Tendencia vnímať vlastnú skupinu ľudí či národ v nekriticky priaznivom svetle sa nazýva:",
+        options: ["etnocentrizmus", "iredentizmus", "egocentrizmus", "nacionalizmus"],
+        correct: [0]
+      },
+      {
+        cat: "História a SPS",
+        q: "Ako v MV označujeme intervenciu s použitím sily?",
+        options: ["agresia", "aliancia", "blokáda", "diplomacia"],
+        correct: [0]
+      },
+      {
+        cat: "História a SPS",
+        q: "Činnosť obmedzujúca alebo monitorujúca získavanie, rozmiestňovanie a vývoj zbraní je:",
+        options: ["kontrola zbrojenia", "odzbrojenie", "militarizácia", "sebaobrana"],
+        correct: [0]
+      },
+      {
+        cat: "História a SPS",
+        q: "Ktoré z nasledujúcich vysvetlení zodpovedajú označeniu „štátny terorizmus“? (viac možností)",
+        multi: true,
+        options: [
+          "mimoriadny útlak obyvateľstva štátom",
+          "vládna podpora či iniciácia teroristických skupín v zahraničí",
+          "ekonomické sankcie OSN"
+        ],
+        correct: [0, 1]
+      },
+
+      // === MEDZINÁRODNÉ ORGANIZÁCIE (OSN, NATO, EÚ, OBSE, BRICS) ===
+      {
+        cat: "Medzinárodné organizácie",
+        q: "Ktorý z uvedených je aktuálne generálnym tajomníkom OSN?",
+        options: ["António Guterres", "Jens Stoltenberg", "Mark Rutte", "Ban Ki-mun"],
+        correct: [0]
+      },
+      {
+        cat: "Medzinárodné organizácie",
+        q: "Ktorý z uvedených je aktuálne generálnym tajomníkom NATO?",
+        options: ["Mark Rutte", "Jens Stoltenberg", "António Guterres", "Ursula von der Leyenová"],
+        correct: [0]
+      },
+      {
+        cat: "Medzinárodné organizácie",
+        q: "Kto zastáva pozíciu Vysokého predstaviteľa Únie pre zahraničné veci a bezpečnostnú politiku (od konca 2024)?",
+        options: ["Kaja Kallasová", "Ursula von der Leyenová", "Jean-Claude Juncker", "Roberta Metsola"],
+        correct: [0]
+      },
+      {
+        cat: "Medzinárodné organizácie",
+        q: "Kedy vznikla OSN (nadobudla platnosť Charta OSN)?",
+        options: ["24. októbra 1945", "1. mája 2004", "4. apríla 1949", "1. januára 1993"],
+        correct: [0]
+      },
+      {
+        cat: "Medzinárodné organizácie",
+        q: "V ktorom z hlavných orgánov OSN má zastúpenie každý členský štát OSN (193)?",
+        options: ["Valné zhromaždenie (VZ)", "Bezpečnostná rada (BR)", "ECOSOC", "Medzinárodný súdny dvor"],
+        correct: [0]
+      },
+      {
+        cat: "Medzinárodné organizácie",
+        q: "Kde sídli Medzinárodný súdny dvor OSN?",
+        options: ["Haag (Holandsko)", "New York (USA)", "Ženeva (Švajčiarsko)", "Viedeň (Rakúsko)"],
+        correct: [0]
+      },
+      {
+        cat: "Medzinárodné organizácie",
+        q: "Koľko členov má Hospodárska a sociálna rada OSN (ECOSOC)?",
+        options: ["54", "15", "193", "27"],
+        correct: [0]
+      },
+      {
+        cat: "Medzinárodné organizácie",
+        q: "Stáli členovia Bezpečnostnej rady OSN s právom veta sú:",
+        options: [
+          "Čína, Francúzsko, Rusko, Veľká Británia, USA",
+          "Nemecko, Francúzsko, USA, Rusko, Japonsko",
+          "Čína, India, Rusko, USA, Brazília",
+          "USA, Kanada, Británia, Francúzsko, Nemecko"
+        ],
+        correct: [0]
+      },
+      {
+        cat: "Medzinárodné organizácie",
+        q: "V ktorom roku bola založená Organizácia Severoatlantickej zmluvy (NATO)?",
+        options: ["1949", "1955", "1945", "1999"],
+        correct: [0]
+      },
+      {
+        cat: "Medzinárodné organizácie",
+        q: "Organizácia Severoatlantickej zmluvy bola založená skôr ako Organizácia Varšavskej zmluvy.",
+        options: ["Pravda", "Nepravda"],
+        correct: [0]
+      },
+      {
+        cat: "Medzinárodné organizácie",
+        q: "Ktorý štát sa stal v marci 2024 32. členským štátom NATO?",
+        options: ["Švédsko", "Fínsko", "Severné Macedónsko", "Ukrajina"],
+        correct: [0]
+      },
+      {
+        cat: "Medzinárodné organizácie",
+        q: "Ktorý členský štát NATO súhlasil ako posledný s prijatím Švédska do organizácie?",
+        options: ["Maďarsko", "Turecko", "Slovensko", "Poľsko"],
+        correct: [0]
+      },
+      {
+        cat: "Medzinárodné organizácie",
+        q: "Kedy vstúpilo Slovensko do NATO a do EÚ?",
+        options: [
+          "NATO: 29. 3. 2004, EÚ: 1. 5. 2004",
+          "NATO: 1. 1. 1993, EÚ: 1. 1. 2009",
+          "NATO: 1999, EÚ: 2004",
+          "NATO: 2004, EÚ: 2007"
+        ],
+        correct: [0]
+      },
+      {
+        cat: "Medzinárodné organizácie",
+        q: "Ktoré členské štáty EÚ sa od 1. 1. 2025 stali plnoprávnymi členmi schengenského systému? (viac možností)",
+        multi: true,
+        options: ["Rumunsko", "Bulharsko", "Chorvátsko", "Srbsko"],
+        correct: [0, 1]
+      },
+      {
+        cat: "Medzinárodné organizácie",
+        q: "Ktoré africké štáty vstúpili do BRICS k 1. 1. 2024? (viac možností)",
+        multi: true,
+        options: ["Etiópia", "Egypt", "Eritrea", "Nigéria"],
+        correct: [0, 1]
+      },
+      {
+        cat: "Medzinárodné organizácie",
+        q: "Kde má sídlo OBSE (Organizácia pre bezpečnosť a spoluprácu v Európe)?",
+        options: ["Viedeň", "Brusel", "Ženeva", "Štrasburg"],
+        correct: [0]
+      },
+      {
+        cat: "Medzinárodné organizácie",
+        q: "Parížska dohoda z roku 2015 predstavuje:",
+        options: [
+          "akčný plán na obmedzenie globálneho otepľovania",
+          "akčný plán na obmedzenie úbytku biodiverzity",
+          "akčný plán na obmedzenie chudoby"
+        ],
+        correct: [0]
+      },
+      {
+        cat: "Medzinárodné organizácie",
+        q: "Którá z konferencií je označovaná ako Summit Zeme?",
+        options: [
+          "Konferencia OSN o životnom prostredí a rozvoji (Rio de Janeiro, 1992)",
+          "Konferencia OSN o životnom prostredí človeka (Štokholm, 1972)",
+          "Konferencia OSN o udržateľnom rozvoji (Rio de Janeiro, 2012)"
+        ],
+        correct: [0]
+      },
+      {
+        cat: "Medzinárodné organizácie",
+        q: "Kjótsky protokol dopĺňa Rámcový dohovor OSN o zmene klímy (z r. 1992).",
+        options: ["Pravda", "Nepravda"],
+        correct: [0]
+      },
+      {
+        cat: "Medzinárodné organizácie",
+        q: "Vysvetlite skratku UNICEF v slovenskom jazyku:",
+        options: [
+          "Detský fond Organizácie Spojených národov",
+          "Svetový potravinový program",
+          "Organizácia pre výživu a poľnohospodárstvo",
+          "Svetová zdravotnícka organizácia"
+        ],
+        correct: [0]
+      },
+      {
+        cat: "Medzinárodné organizácie",
+        q: "Vysvetlite skratku ILO (MOP) v slovenskom jazyku:",
+        options: [
+          "Medzinárodná organizácia práce",
+          "Medzinárodný menový fond",
+          "Organizácia pre hospodársku spoluprácu",
+          "Medzinárodný olympijský výbor"
+        ],
+        correct: [0]
+      },
+      {
+        cat: "Medzinárodné organizácie",
+        q: "V ktorej z uvedených krajín NEŽIJE výrazná kurdská menšina?",
+        options: ["Katar", "Irak", "Sýria", "Turecko"],
+        correct: [0]
+      },
+      {
+        cat: "Medzinárodné organizácie",
+        q: "Prezidentom Libanonu musí byť podľa ústavnej tradície:",
+        options: ["maronitský kresťan", "sunnitský moslim", "šíitsky moslim", "pravoslávny kresťan"],
+        correct: [0]
+      },
+      {
+        cat: "Medzinárodné organizácie",
+        q: "Do ktorého štátu ušiel bývalý prezident Sýrie Bašár al-Asad po páde jeho režimu?",
+        options: ["Rusko", "Irán", "Turecko", "Irak"],
+        correct: [0]
+      }
+    ];
+
+    // State
+    let selectedCount = 10;
+    let quiz = [];
+    let current = 0;
+    let score = 0;
+    let selectedOpts = new Set();
+    let answered = false;
+
+    // Elements
+    const bankBadge = document.getElementById("bankBadge");
+    const startScreen = document.getElementById("startScreen");
+    const quizScreen = document.getElementById("quizScreen");
+    const resultScreen = document.getElementById("resultScreen");
+
+    const qCounter = document.getElementById("qCounter");
+    const qScore = document.getElementById("qScore");
+    const qCat = document.getElementById("qCat");
+    const multiTag = document.getElementById("multiTag");
+    const qText = document.getElementById("qText");
+    const optionsBox = document.getElementById("optionsBox");
+    const feedbackBox = document.getElementById("feedbackBox");
+    const progressBar = document.getElementById("progressBar");
+
+    const checkBtn = document.getElementById("checkBtn");
+    const nextBtn = document.getElementById("nextBtn");
+
+    bankBadge.textContent = `${QUESTIONS.length} otázok`;
+
+    function shuffle(arr) {
+      const a = [...arr];
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    document.querySelectorAll(".count-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".count-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        const val = btn.dataset.count;
+        selectedCount = val === "all" ? QUESTIONS.length : Math.min(parseInt(val, 10), QUESTIONS.length);
+      });
+    });
+
+    function buildQuiz() {
+      const pool = shuffle(QUESTIONS).slice(0, selectedCount);
+      quiz = pool.map(item => {
+        const indexed = item.options.map((text, idx) => ({
+          text,
+          isCorrect: item.correct.includes(idx)
+        }));
+        const shuffledOpts = item.options.length === 2 && (item.options[0] === "Pravda" || item.options[0] === "Nepravda")
+          ? indexed
+          : shuffle(indexed);
+        return {
+          cat: item.cat,
+          q: item.q,
+          multi: Boolean(item.multi),
+          options: shuffledOpts
+        };
+      });
+      current = 0;
+      score = 0;
+    }
+
+    function showScreen(name) {
+      startScreen.classList.toggle("hidden", name !== "start");
+      quizScreen.classList.toggle("hidden", name !== "quiz");
+      resultScreen.classList.toggle("hidden", name !== "result");
+    }
+
+    function renderQuestion() {
+      answered = false;
+      selectedOpts.clear();
+      const item = quiz[current];
+
+      qCounter.textContent = `Otázka ${current + 1} / ${quiz.length}`;
+      qScore.textContent = `Správne: ${score}`;
+      qCat.textContent = item.cat;
+      multiTag.classList.toggle("hidden", !item.multi);
+      qText.textContent = item.q;
+      progressBar.style.width = `${(current / quiz.length) * 100}%`;
+
+      feedbackBox.className = "feedback";
+      feedbackBox.textContent = "";
+      checkBtn.classList.remove("hidden");
+      checkBtn.disabled = true;
+      nextBtn.classList.add("hidden");
+
+      const letters = ["A", "B", "C", "D", "E", "F"];
+      optionsBox.innerHTML = "";
+      item.options.forEach((opt, i) => {
+        const b = document.createElement("button");
+        b.className = "opt";
+        b.type = "button";
+        b.innerHTML = `<span class="opt-key">${letters[i] || i + 1}</span><span>${opt.text}</span>`;
+        b.addEventListener("click", () => {
+          if (answered) return;
+          if (item.multi) {
+            if (selectedOpts.has(i)) {
+              selectedOpts.delete(i);
+              b.classList.remove("selected");
+            } else {
+              selectedOpts.add(i);
+              b.classList.add("selected");
+            }
+          } else {
+            selectedOpts.clear();
+            optionsBox.querySelectorAll(".opt").forEach(el => el.classList.remove("selected"));
+            selectedOpts.add(i);
+            b.classList.add("selected");
+          }
+          checkBtn.disabled = selectedOpts.size === 0;
+        });
+        optionsBox.appendChild(b);
+      });
+    }
+
+    function checkAnswer() {
+      if (answered || selectedOpts.size === 0) return;
+      answered = true;
+      const item = quiz[current];
+      const buttons = optionsBox.querySelectorAll(".opt");
+
+      let isAllRight = true;
+      item.options.forEach((opt, i) => {
+        buttons[i].disabled = true;
+        if (opt.isCorrect) {
+          buttons[i].classList.add("correct");
+          if (!selectedOpts.has(i)) isAllRight = false;
+        } else if (selectedOpts.has(i)) {
+          buttons[i].classList.add("wrong");
+          isAllRight = false;
+        }
+      });
+
+      if (isAllRight) {
+        score++;
+        feedbackBox.className = "feedback show ok";
+        feedbackBox.textContent = "Správne!";
+        if (tg && tg.HapticFeedback) tg.HapticFeedback.notificationOccurred("success");
+      } else {
+        feedbackBox.className = "feedback show bad";
+        const rightTexts = item.options.filter(o => o.isCorrect).map(o => o.text).join("; ");
+        feedbackBox.textContent = `Nesprávne. Správna odpoveď: ${rightTexts}`;
+        if (tg && tg.HapticFeedback) tg.HapticFeedback.notificationOccurred("error");
+      }
+
+      qScore.textContent = `Správne: ${score}`;
+      checkBtn.classList.add("hidden");
+      nextBtn.classList.remove("hidden");
+      nextBtn.textContent = current === quiz.length - 1 ? "Zobraziť výsledok" : "Ďalšia otázka";
+    }
+
+    function showResults() {
+      progressBar.style.width = "100%";
+      const pct = Math.round((score / quiz.length) * 100);
+      document.getElementById("resTotal").textContent = quiz.length;
+      document.getElementById("resCorrect").textContent = score;
+      document.getElementById("resPct").textContent = `${pct}%`;
+
+      let msg = "Dobrá práca! Skús si dať ďalšiu náhodnú sériu.";
+      if (pct >= 90) msg = "Výborný výsledok! Si pripravený na skúšku.";
+      else if (pct < 60) msg = "Oplatí sa ešte zopakovať. Spusti nový náhodný test.";
+      document.getElementById("resultMsg").textContent = msg;
+
+      showScreen("result");
+    }
+
+    document.getElementById("startBtn").addEventListener("click", () => {
+      buildQuiz();
+      showScreen("quiz");
+      renderQuestion();
+    });
+
+    checkBtn.addEventListener("click", checkAnswer);
+
+    nextBtn.addEventListener("click", () => {
+      if (current < quiz.length - 1) {
+        current++;
+        renderQuestion();
+      } else {
+        showResults();
+      }
+    });
+
+    document.getElementById("newRandomBtn").addEventListener("click", () => {
+      buildQuiz();
+      showScreen("quiz");
+      renderQuestion();
+    });
+
+    document.getElementById("backMenuBtn").addEventListener("click", () => showScreen("start"));
+    document.getElementById("restartInlineBtn").addEventListener("click", () => showScreen("start"));
+  </script>
+</body>
+</html>
